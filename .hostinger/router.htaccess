@@ -1,0 +1,10 @@
+Options -Indexes
+<FilesMatch "^(config\.php|schema\.sql|.*\.zip|.*\.log)$">
+ Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+ RewriteEngine On
+ RewriteRule ^(?:\.git|\.local|\.hostinger|scripts|tests|node_modules|\.github)(?:/|$) - [F,L]
+ RewriteRule ^app(?:/|$) - [L]
+ RewriteRule ^(.*)$ app/$1 [L]
+</IfModule>

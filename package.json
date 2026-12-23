@@ -1,0 +1,10 @@
+{
+  "name": "devkala-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DevKala lead management CRM — HTML, CSS, JavaScript, PHP and MySQL",
+  "scripts": {
+    "check": "node --check assets/app.js",
+    "test": "node --test tests/frontend.test.cjs"
+  }
+}

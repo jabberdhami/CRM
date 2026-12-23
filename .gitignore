@@ -1,0 +1,7 @@
+config.php
+.env*
+node_modules/
+.local/
+*.zip
+playwright-report/
+test-results/
