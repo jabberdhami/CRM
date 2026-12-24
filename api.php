@@ -15,6 +15,11 @@ function dateval($value): ?string { if(!$value)return null; $s=str_replace('T','
 function admin(): void { global $user; if($user['role']!=='admin')fail('Administrator access required.',403); }
 function activity(int $id, string $body, string $kind='note'): void { global $user; query('INSERT INTO activities (lead_id,user_id,kind,body) VALUES (?,?,?,?)',[$id,$user['id'],$kind,$body]); }
 function lead(int $id): array { $row=query('SELECT * FROM leads WHERE id=?',[$id])->fetch(); if(!$row)fail('Lead not found.',404); return $row; }
+function branding(): array {
+ try { $row=query('SELECT company_name,logo FROM workspace_settings WHERE id=1')->fetch(); }
+ catch(PDOException $e) { if($e->getCode()!=='42S02')throw $e; $row=false; }
+ return $row?:['company_name'=>'DevKala','logo'=>''];
+}
 function leadData(array $data): array {
  global $db;
  $row=[];
@@ -51,7 +56,7 @@ try {
  $db=new PDO('mysql:host='.$config['db_host'].';dbname='.$config['db_name'].';charset=utf8mb4',$config['db_user'],$config['db_password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
  $db->exec("SET time_zone = '+05:30'");
  $action=$_GET['action']??'session'; $method=$_SERVER['REQUEST_METHOD'];
- $mutations=['setup','login','logout','save_lead','delete_lead','activity','save_task','delete_task','save_field','delete_field','save_user','password','import'];
+ $mutations=['setup','login','logout','save_lead','delete_lead','activity','save_task','delete_task','save_field','delete_field','save_user','password','import','save_branding'];
  if(in_array($action,$mutations,true) && $method!=='POST')fail('POST required.',405);
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2000000)fail('Request exceeds 2 MB.',413);
  $data=json_decode(file_get_contents('php://input')?:'{}',true);
@@ -75,7 +80,7 @@ try {
  if($action==='session'){
   $user=null;
   if(isset($_SESSION['user_id']))$user=query('SELECT id,name,email,role FROM users WHERE id=? AND active=1',[$_SESSION['user_id']])->fetch()?:null;
-  respond(['user'=>$user,'csrf'=>$_SESSION['csrf']]);
+  respond(['user'=>$user,'csrf'=>$_SESSION['csrf'],'branding'=>branding()]);
  }
  if($action==='login'){
   $email=strtolower(textval($data,'email',254));
@@ -97,7 +102,7 @@ try {
  if($action==='data'){
   $leads=query('SELECT * FROM leads ORDER BY updated_at DESC,id DESC LIMIT 10000')->fetchAll();
   foreach($leads as &$l)$l['custom_values']=json_decode($l['custom_values']??'{}',true);unset($l);
-  respond(['leads'=>$leads,'tasks'=>query('SELECT * FROM tasks ORDER BY done,due_at,id DESC')->fetchAll(),'users'=>query('SELECT id,name,email,role,active FROM users')->fetchAll(),'fields'=>query('SELECT * FROM custom_fields ORDER BY id')->fetchAll(),'total'=>(int)query('SELECT COUNT(*) FROM leads')->fetchColumn(),'user'=>$user]);
+  respond(['leads'=>$leads,'tasks'=>query('SELECT * FROM tasks ORDER BY done,due_at,id DESC')->fetchAll(),'users'=>query('SELECT id,name,email,role,active FROM users')->fetchAll(),'fields'=>query('SELECT * FROM custom_fields ORDER BY id')->fetchAll(),'branding'=>branding(),'total'=>(int)query('SELECT COUNT(*) FROM leads')->fetchColumn(),'user'=>$user]);
  }
  if($action==='detail'){ $id=(int)($_GET['id']??0); lead($id);respond(['activities'=>query('SELECT a.*,u.name AS author FROM activities a LEFT JOIN users u ON u.id=a.user_id WHERE lead_id=? ORDER BY a.id DESC LIMIT 500',[$id])->fetchAll()]); }
  if($action==='save_lead'){
@@ -146,6 +151,20 @@ try {
   if($id){query('UPDATE users SET name=?,email=?,role=?,active=? WHERE id=?',[$name,$email,$role,$active,$id]);if($pw!=='')query('UPDATE users SET password=? WHERE id=?',[password_hash($pw,PASSWORD_DEFAULT),$id]);}
   else query('INSERT INTO users (name,email,password,role,active) VALUES (?,?,?,?,?)',[$name,$email,password_hash($pw,PASSWORD_DEFAULT),$role,$active]);
   respond(['ok'=>true]);
+ }
+ if($action==='save_branding'){
+  admin();$name=textval($data,'company_name',120);if($name==='')fail('Company name is required.');
+  $logo=textval($data,'logo',700000);
+  if($logo!==''){
+   if(!preg_match('#^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$#D',$logo,$parts))fail('Choose a PNG, JPG or WebP logo.');
+   $bytes=base64_decode($parts[2],true);
+   if($bytes===false || strlen($bytes)>512000)fail('Logo must be at most 500 KB.');
+   $info=@getimagesizefromstring($bytes);
+   if(!$info || $info['mime']!=='image/'.$parts[1] || $info[0]>2048 || $info[1]>2048)fail('Choose a valid image no larger than 2048 × 2048 pixels.');
+  }
+  query('CREATE TABLE IF NOT EXISTS workspace_settings (id TINYINT UNSIGNED PRIMARY KEY,company_name VARCHAR(120) NOT NULL,logo MEDIUMTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+  query('INSERT INTO workspace_settings (id,company_name,logo) VALUES (1,?,?) ON DUPLICATE KEY UPDATE company_name=VALUES(company_name),logo=VALUES(logo)',[$name,$logo]);
+  respond(['ok'=>true,'branding'=>branding()]);
  }
  if($action==='password'){
   $pw=(string)($data['password']??'');if(strlen($pw)<12 || strlen($pw)>200)fail('Password must contain 12–200 characters.');

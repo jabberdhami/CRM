@@ -25,3 +25,24 @@ test('All UI action names are handled',()=>{
   const actions=[...source.matchAll(/data-action="([a-z-]+)"/g)].map(m=>m[1]);
   for(const action of new Set(actions))assert.ok(source.includes("case'"+action+"':"),action);
 });
+test('Company branding uses defaults and escapes names and logo attributes',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(source.slice(0,source.indexOf('function toast')),ctx);
+  assert.match(vm.runInContext('brand()',ctx),/DevKala/);
+  vm.runInContext('S.branding={company_name:"<Acme & Co>",logo:"data:image/png;base64,abc"}',ctx);
+  const html=vm.runInContext('brand()',ctx);
+  assert.match(html,/&lt;Acme &amp; Co&gt;/);
+  assert.match(html,/class="brand-logo"/);
+  assert.ok(!html.includes('<Acme'));
+  vm.runInContext('S.branding.logo=""',ctx);
+  assert.match(vm.runInContext('brand()',ctx),/class="brand-mark"/);
+});
+test('Company settings are editable only by administrators',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(source.slice(0,source.indexOf('function toast')),ctx);
+  vm.runInContext(extract('brandingSettings','\nasync function readCompanyLogo'),ctx);
+  vm.runInContext("S.user={role:'member'}",ctx);
+  assert.ok(!vm.runInContext('brandingSettings()',ctx).includes('id="company-logo"'));
+  vm.runInContext("S.user={role:'admin'};var field=()=>'<input name=\"company_name\">'",ctx);
+  assert.match(vm.runInContext('brandingSettings()',ctx),/id="company-logo"/);
+});

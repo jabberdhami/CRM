@@ -10,6 +10,7 @@ Responsive lead management built with HTML, CSS and vanilla JavaScript, backed b
 - Tasks, source/campaign attribution reports, INR pipeline reporting, custom fields and administrator-managed team accounts.
 - Validated CSV import (1,000 rows per batch) and spreadsheet-safe CSV export.
 - Light/dark appearance, responsive navigation and reduced-motion support.
+- Company name and logo managed by administrators in Settings, shared across the workspace and sign-in screen. Logos support PNG, JPEG and WebP up to 500 KB and 2048 × 2048 pixels.
 - Optimistic version checks prevent stale lead edits from overwriting changes.
 
 ## Install
@@ -25,6 +26,8 @@ Responsive lead management built with HTML, CSS and vanilla JavaScript, backed b
 Run `npm run check` and `npm test`. PHP requires `pdo_mysql` and `mbstring`. Use `php -S localhost:8080` with a local configuration/database for development. Apache `.htaccess` protections do not apply to PHP's development server; never expose it publicly.
 
 ## Sync and data
+
+Company branding is stored in the `workspace_settings` table. New installations include it in the schema; existing installations create it on the first administrator save. If the runtime database account cannot create tables, run the `CREATE TABLE IF NOT EXISTS workspace_settings` statement from [schema.sql](schema.sql) with a migration account before saving branding.
 
 GitHub stores source code, not customer data. Hostinger automatically deploys `jabberdhami/CRM` branch `main` into the `app` directory. The server-only `config.php` lives in the parent document root, so deployments cannot erase it. The root Apache router in [.hostinger/router.htaccess](.hostinger/router.htaccess) serves the deployed app at the subdomain root. The API supports both a same-directory configuration for local development and a parent-directory configuration in production.
 
