@@ -46,3 +46,21 @@
 .heading p,.panel-header p{font-size:13px}.nav-label,.eyebrow{font-size:10px}.nav a{font-size:14px}.stat small{font-size:12px}.stat .caption{font-size:11px}.btn,.tab{font-size:12px}.tab span{font-size:11px;opacity:1}th{font-size:11px}td{font-size:12px}.lead-name a{font-size:13px}.lead-name small,.badge,.table-footer,.task-row small{font-size:11px}.field label{font-size:12px;color:var(--text)}.search input{font-size:13px}.helper{color:var(--muted)}.setting-row:last-child{border-bottom:0}.two-col>section{min-width:0}.theme{flex-shrink:0}.search:focus-within{outline:2px solid var(--accent);outline-offset:2px}.btn,.tab,.lead-card{transition:background .2s,border-color .2s,box-shadow .2s,transform .2s}.lead-card:hover{border-color:var(--accent)}
 @media(max-width:650px){.branding-preview{align-items:flex-start;flex-direction:column}.stat small{font-size:11px}.branding-panel .form-footer .btn{width:100%}.branding-preview .brand strong{font-size:20px}.brand strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.btn,.tab,.lead-card{transition:none}}
+
+/* Liquid fill stays behind the label and is clipped to the button. */
+.logout-liquid{position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;min-height:40px;padding:0 16px;border:1px solid #c8d7f1;border-radius:13px;background:#edf3ff;color:#254f9c;box-shadow:0 2px 6px #2457c510;font-size:12px;font-weight:650;transition:color .25s,background .25s,border-color .25s,box-shadow .3s,transform .3s var(--ease)}
+.logout-liquid>span{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+.logout-liquid svg{width:17px;height:17px;transition:transform .35s var(--ease)}
+.logout-liquid::before,.logout-liquid::after{content:'';position:absolute;pointer-events:none;width:180px;height:180px;left:50%;top:42px;border-radius:43%;background:#396fe0;transform:translateX(-50%) rotate(0);transition:top .65s var(--ease);z-index:0}
+.logout-liquid::after{background:#2455be;border-radius:39%;top:48px;opacity:.85}
+.logout-liquid:is(:hover,:focus-visible){background:#2455be;color:#fff;border-color:#346bda;box-shadow:0 6px 18px #2457c52e;transform:translateY(-1px)}
+.logout-liquid:is(:hover,:focus-visible)::before{top:-30px;animation:logout-wave 5s linear infinite}
+.logout-liquid:is(:hover,:focus-visible)::after{top:-22px;animation:logout-wave 7s linear infinite reverse}
+.logout-liquid:is(:hover,:focus-visible) svg{transform:translateX(2px)}
+.logout-liquid:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.logout-liquid:active{transform:translateY(0) scale(.97)}
+[data-theme=dark] .logout-liquid{background:#26364f;border-color:#40577b;color:#d8e6ff}
+[data-theme=dark] .logout-liquid:is(:hover,:focus-visible){background:#2455be;color:#fff;border-color:#79a2f3}
+@keyframes logout-wave{to{transform:translateX(-50%) rotate(360deg)}}
+@media(max-width:650px){.topbar{flex-wrap:wrap;align-items:center;row-gap:12px}.topbar .crumb{min-width:0;flex-wrap:wrap}.topbar .tools{margin-left:auto}.logout-liquid{min-height:40px;padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.logout-liquid,.logout-liquid svg,.logout-liquid::before,.logout-liquid::after{transition:none;animation:none!important}.logout-liquid:is(:hover,:focus-visible),.logout-liquid:is(:hover,:focus-visible) svg,.logout-liquid:active{transform:none}}
